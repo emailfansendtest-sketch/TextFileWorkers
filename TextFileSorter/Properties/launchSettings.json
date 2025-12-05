@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "TextFileSorter": {
+      "commandName": "Project",
+      "commandLineArgs": "-i \"F:\\Temp\\3deye inc\\NewLargeFile6.txt\" -o \"F:\\Temp\\3deye inc\\LargeSortedFile6.txt\" --temp \"F:\\Temp\\3deye inc\\LargeFiles\""
+    }
+  }
+}

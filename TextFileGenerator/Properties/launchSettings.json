@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "TextFileGenerator": {
+      "commandName": "Project",
+      "commandLineArgs": "--temp \"F:\\Temp\\3deye inc\\LargeFiles\" -o \"F:\\Temp\\3deye inc\\NewLargeFile6.txt\" -s \"1_GB\" --long-lines"
+    }
+  }
+}
