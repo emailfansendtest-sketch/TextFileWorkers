@@ -81,7 +81,7 @@ namespace TextFileSorter.MergeChunksPhase.Implementations
         {
             // Create merge jobs for this pass (group runs by MaxMergeDegree)
             var listCapacity = ( runs.Count + _settings.MaxMergeDegree - 1 ) / _settings.MaxMergeDegree;
-            var jobs = new List<MergeJob>(  );
+            var jobs = new List<MergeJob>( listCapacity );
             for(int i = 0; i < runs.Count; i += _settings.MaxMergeDegree)
             {
                 int count = Math.Min( _settings.MaxMergeDegree, runs.Count - i );
