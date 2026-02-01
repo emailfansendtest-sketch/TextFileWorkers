@@ -4,21 +4,31 @@ using TextFileSorter.Utilities.LineBuffers.Interfaces;
 namespace TextFileSorter.Utilities.IO.Readers.Implementations
 {
     /// <summary>
-    /// Reconstructs logical lines that span multiple char blocks, using a pooled
-    /// <see cref="ILargeLineBuffer"/> to accumulate chunks.
+    /// Reconstructs logical lines that span multiple input blocks.
     /// </summary>
+    /// <remarks>
+    /// This type accumulates character chunks in a pooled <see cref="ILargeLineBuffer"/> until a newline is found.
+    /// It also trims a trailing '\r' to support CRLF, including the case where '\r' appears at the end of one block
+    /// and '\n' appears at the beginning of the next block.
+    ///
+    /// When a line is completed, the pooled buffer is returned to the caller; the caller must eventually return it
+    /// to the pool via <see cref="ILineBuffer.Relinquish"/>.
+    /// </remarks>
     public sealed class ChunkedLineReconstructor : IChunkedLineReconstructor
     {
         private readonly ILargeLineBufferPool _pool;
 
         private ILargeLineBuffer? _current;
 
+        /// <summary>
+        /// Initializes a new <see cref="ChunkedLineReconstructor"/> instance.
+        /// </summary>
+        /// <param name="pool">Pool used to lease and return large line buffers.</param>
         public ChunkedLineReconstructor( ILargeLineBufferPool pool )
         {
             _pool = pool;
         }
 
-        /// <summary>Append a buffer chunk that contains no '\n'.</summary>
         public void AppendChunk( ReadOnlySpan<char> chunk )
         {
             if(chunk.Length == 0) return;
@@ -36,10 +46,6 @@ namespace TextFileSorter.Utilities.IO.Readers.Implementations
             _current.Append( chunk );
         }
 
-        /// <summary>
-        /// Complete the current line by appending the part before '\n' from the last chunk.
-        /// Returns the reconstructed line buffer and clears the internal state.
-        /// </summary>
         public bool TryCompleteLine( ReadOnlySpan<char> tailBeforeNewline, out ILargeLineBuffer? rebuilt )
         {
             if(_current == null)
@@ -61,9 +67,6 @@ namespace TextFileSorter.Utilities.IO.Readers.Implementations
             return true;
         }
 
-        /// <summary>
-        /// If EOF happens while a line is being assembled (no trailing '\n'), this returns it.
-        /// </summary>
         public bool TryCompleteAtEof( out ILargeLineBuffer? line )
         {
             if(_current == null)
@@ -79,7 +82,6 @@ namespace TextFileSorter.Utilities.IO.Readers.Implementations
             return true;
         }
 
-        /// <summary>Abandon any in-progress line and return the buffer to the pool.</summary>
         public void Abandon()
         {
             if(_current != null)

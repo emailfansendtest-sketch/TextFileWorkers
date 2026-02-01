@@ -6,7 +6,7 @@ using TextFileSorter.Utilities.Setup;
 namespace TextFileSorter.Utilities.ParallelJobs.Implementations
 {
     /// <summary>
-    /// Creates a <see cref="ParallelJobs.Interfaces.IJobScheduler{TJob}"/>.
+    /// Creates a <see cref="IJobScheduler{TJob}"/> instances.
     /// </summary>
     /// <typeparam name="TJob">Job type.</typeparam>
     /// <typeparam name="TSettings">Settings type providing degree of parallelism.</typeparam>
@@ -18,6 +18,12 @@ namespace TextFileSorter.Utilities.ParallelJobs.Implementations
         private readonly IJobRunnerFactory<TJob> _jobRunnerFactory;
         private readonly ILoggerFactory _loggerFactory;
 
+        /// <summary>
+        /// Constructs new <see cref="SorterJobSchedulerFactory{TJob, TSettings}"/> instance.
+        /// </summary>
+        /// <param name="settings">Settings instance to be used to obtain the degree of parallelism.</param>
+        /// <param name="jobRunnerFactory">Job runner factory instance.</param>
+        /// <param name="loggerFactory">Generic logger factory.</param>
         public SorterJobSchedulerFactory( TSettings settings,
             IJobRunnerFactory<TJob> jobRunnerFactory,
             ILoggerFactory loggerFactory )

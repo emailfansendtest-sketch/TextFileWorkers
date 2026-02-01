@@ -17,7 +17,9 @@ namespace TextFileSorter.CreateChunksPhase.Models
         /// <summary>Numeric key parsed from the start of the line.</summary>
         public ulong Number { get; set; }
 
-        /// <inheritdoc/>
+        /// <summary>
+        /// Returns a span over the textual part of the record.
+        /// </summary>
         public ReadOnlySpan<char> TextSpan => TextBuffer.AsSpan( 0, TextLength );
 
         /// <summary>

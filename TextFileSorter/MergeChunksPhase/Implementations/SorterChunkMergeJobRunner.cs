@@ -9,8 +9,16 @@ using Common.ParallelJobs.Interfaces;
 namespace TextFileSorter.MergeChunksPhase.Implementations
 {
     /// <summary>
-    /// Job runner that merges a group of sorted run files into a single output run.
+    /// Merges multiple sorted "run" files into a single sorted output run.
     /// </summary>
+    /// <remarks>
+    /// Implements a standard k-way merge:
+    /// 1) Open a cursor for each input run and read its first key.
+    /// 2) Put the current key of each run into a <see cref="PriorityQueue{TElement,TPriority}"/>.
+    /// 3) Repeatedly dequeue the smallest key, write it, advance the corresponding cursor, and enqueue the new key.
+    ///
+    /// Ordering is defined by <see cref="ISorterChunkMergePhaseSettings.Comparer"/> (the comparer used by the priority queue).
+    /// </remarks>
     internal class SorterChunkMergeJobRunner : IJobRunner<MergeJob>
     {
         private readonly ISorterChunkMergePhaseSettings _settings;
@@ -21,6 +29,10 @@ namespace TextFileSorter.MergeChunksPhase.Implementations
         /// <summary>
         /// Initializes a new instance of the <see cref="SorterChunkMergeJobRunner"/> class.
         /// </summary>
+        /// <param name="settings">Merge settings including the comparer used for ordering.</param>
+        /// <param name="cursorFactory">Factory for creating cursors that iterate over sorted run files.</param>
+        /// <param name="outputFileWriterFactory">Factory for creating a writer for the merged output run.</param>
+        /// <param name="loggerFactory">Logger factory used to create a typed logger.</param>
         public SorterChunkMergeJobRunner( ISorterChunkMergePhaseSettings settings,
             ISortedEntityCursorFactory cursorFactory,
             IOutputFileWriterFactory outputFileWriterFactory,
@@ -33,10 +45,11 @@ namespace TextFileSorter.MergeChunksPhase.Implementations
         }
 
         /// <summary>
-        /// Executes a k-way merge and writes results to <see cref="MergeJob.OutputRun"/>.
+        /// Executes a k-way merge for the provided job and writes the merged, sorted output run file.
         /// </summary>
-        /// <param name="job">Merge job definition.</param>
-        /// <returns>The output run path.</returns>
+        /// <param name="job">Merge job containing input runs and the output run path.</param>
+        /// <returns>The output run path (<see cref="MergeJob.OutputRun"/>).</returns>
+        /// <exception cref="Exception">Any exception thrown by cursor creation/iteration or file writing is rethrown.</exception>
         public string Run( MergeJob job )
         {
             var sw = Stopwatch.StartNew();

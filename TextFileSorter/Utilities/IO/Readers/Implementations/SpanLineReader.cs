@@ -7,6 +7,14 @@ namespace TextFileSorter.Utilities.IO.Readers.Implementations
     /// Span-based implementation of <see cref="ILineReader"/> that reads lines into
     /// pooled buffers and delegates long-line reconstruction to <see cref="IChunkedLineReconstructor"/>.
     /// </summary>
+    /// <remarks>
+    /// The reader scans the current block for '\n'. If a full line is not contained in the current block,
+    /// the remainder is forwarded to an <see cref="IChunkedLineReconstructor"/> which accumulates chunks in a pooled
+    /// large buffer until the line terminator is found.
+    ///
+    /// Returned <see cref="ILineBuffer"/> instances are pooled; the caller is responsible for returning them to the pool
+    /// via <see cref="ILineBuffer.Relinquish"/> once the line contents are no longer needed.
+    /// </remarks>
     public sealed class SpanLineReader : ILineReader
     {
         private readonly char[] _buffer;
@@ -17,6 +25,13 @@ namespace TextFileSorter.Utilities.IO.Readers.Implementations
 
         private readonly IChunkedLineReconstructor _reconstructor;
 
+        /// <summary>
+        /// Initializes a new <see cref="SpanLineReader"/> instance.
+        /// </summary>
+        /// <param name="fileBufferChars">Size of the internal character buffer used for block reads.</param>
+        /// <param name="inputFileReader">Block-oriented file reader used to fill the internal buffer.</param>
+        /// <param name="lineBufferRepository">Depot/pool used to lease small line buffers for single-block lines.</param>
+        /// <param name="reconstructorFactory">Factory that creates a reconstructor used for multi-block lines.</param>
         public SpanLineReader(
             int fileBufferChars,
             IInputFileReader inputFileReader,

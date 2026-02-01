@@ -10,7 +10,6 @@ namespace Common.ParallelJobs.Implementations
     /// Provides backpressure by awaiting capacity when the queue is full.
     /// </summary>
     /// <typeparam name="TJob">The job type.</typeparam>
-    /// <typeparam name="TSettings">Runtime settings type that provides queue capacity.</typeparam>
     public class JobQueue<TJob>: IJobQueue<TJob>
         where TJob : class, IJob
     {
@@ -23,8 +22,8 @@ namespace Common.ParallelJobs.Implementations
         /// <summary>
         /// Initializes a new instance of the <see cref="JobQueue{TJob, TSettings}"/> class.
         /// </summary>
-        /// <param name="settings">Runtime settings providing queue capacity.</param>
-        /// <param name="logger">Logger instance.</param>
+        /// <param name="queueCapacity">The maximum queue size, used in the queue's internal channel.</param>
+        /// <param name="loggerFactory">Generic logger factory.</param>
         public JobQueue( int queueCapacity, ILoggerFactory loggerFactory )
         {
             _logger = loggerFactory.CreateLogger<JobQueue<TJob>>();

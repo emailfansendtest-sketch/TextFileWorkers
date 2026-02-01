@@ -8,9 +8,17 @@ using TextFileSorter.Utilities.IO.Readers.Interfaces;
 namespace TextFileSorter.CreateChunksPhase.Implementations
 {
     /// <summary>
-    /// Orchestrates phase 1 (run creation): sequentially reads the input file, parses lines into records,
-    /// batches records until a memory budget is reached, and schedules jobs that sort/write each batch as a run file.
+    /// Orchestrates phase 1 (run creation): reads the input file sequentially, parses lines into <see cref="Record"/>
+    /// instances, groups records into memory-bounded batches, and schedules jobs that sort/write each batch into a run file.
     /// </summary>
+    /// <remarks>
+    /// The phase is producer/consumer:
+    /// - Producer (this runner) reads and batches records until the estimated memory budget is reached.
+    /// - Consumers (scheduled by <see cref="IJobScheduler{TJob}"/>) process <see cref="ChunkJob"/> items to produce run files.
+    ///
+    /// The <see cref="ILineReader"/> returns pooled buffers; this runner ensures those buffers are relinquished promptly
+    /// after records are created.
+    /// </remarks>
     internal class SorterChunkCreationPhaseRunner : ISorterChunkCreationPhaseRunner
     {
         private readonly ISorterChunkCreationPhaseSettings _settings;
@@ -23,6 +31,12 @@ namespace TextFileSorter.CreateChunksPhase.Implementations
         /// <summary>
         /// Initializes a new instance of the <see cref="SorterChunkCreationPhaseRunner"/> class.
         /// </summary>
+        /// <param name="settings">Phase settings (input path, temp dir, memory budget, capacity hints).</param>
+        /// <param name="jobQueueFactory">Factory used to create a bounded queue for chunk jobs.</param>
+        /// <param name="jobSchedulerFactory">Factory used to create the scheduler that runs chunk jobs in parallel.</param>
+        /// <param name="lineReaderFactory">Factory used to open a line reader for the configured input file.</param>
+        /// <param name="recordFactory">Factory used to parse/convert raw lines into <see cref="Record"/> objects.</param>
+        /// <param name="logger">Logger.</param>
         public SorterChunkCreationPhaseRunner( ISorterChunkCreationPhaseSettings settings,
             IJobQueueFactory<ChunkJob> jobQueueFactory,
 			IJobSchedulerFactory<ChunkJob> jobSchedulerFactory,
@@ -39,9 +53,12 @@ namespace TextFileSorter.CreateChunksPhase.Implementations
         }
 
         /// <summary>
-        /// Executes the run creation phase and returns file paths of the created run files.
+        /// Executes the run creation phase and returns the file paths of the produced run files.
         /// </summary>
         /// <param name="ct">Cancellation token.</param>
+        /// <returns>
+        /// A sequence of run file paths produced by chunk jobs. Each run is individually sorted according to the record comparer.
+        /// </returns>
         public async Task<IEnumerable<string>> RunAsync( CancellationToken ct )
         {
             var jobQueue = _jobQueueFactory.Create();
@@ -81,9 +98,13 @@ namespace TextFileSorter.CreateChunksPhase.Implementations
         }
 
         /// <summary>
-        /// Reads input lines, converts them into records, and enqueues chunk jobs once the estimated memory usage
-        /// reaches the configured limit.
+        /// Reads input lines, converts them into records, and enqueues <see cref="ChunkJob"/> items once the estimated
+        /// memory usage reaches the configured producer limit.
         /// </summary>
+        /// <remarks>
+        /// The produced jobs are consumed asynchronously by the job scheduler. This method also ensures that the pooled
+        /// line buffers obtained from the line reader are relinquished promptly after record creation.
+        /// </remarks>
         private async Task ProcessInputFileLinesAsync( IJobQueue<ChunkJob> jobQueue, CancellationToken ct )
         {
             long memoryLimitBytes = _settings.ProducerMemoryLimitBytes;

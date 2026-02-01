@@ -10,7 +10,6 @@ namespace Common.ParallelJobs.Implementations
     /// executing jobs via per-consumer <see cref="IJobRunner{TJob}"/> instances and collecting results.
     /// </summary>
     /// <typeparam name="TJob">The job type.</typeparam>
-    /// <typeparam name="TSettings">Runtime settings providing degree of parallelism.</typeparam>
     public class JobScheduler<TJob> : IJobScheduler<TJob>
         where TJob : class, IJob
     {
@@ -23,8 +22,12 @@ namespace Common.ParallelJobs.Implementations
         private ConcurrentBag<string>? _jobResults;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="JobScheduler{TJob, TSettings}"/> class.
+        /// Initializes a new instance of the <see cref="JobScheduler{TJob}"/> class.
         /// </summary>
+        /// <param name="degreeOfParallelism">The maximum number of concurrent jobs.</param>
+        /// <param name="jobQueue">Job queue to consume jobs from.</param>
+        /// <param name="jobRunnerFactory">The job runner factory instance.</param>
+        /// <param name="loggerFactory">Generic logger factory.</param>
         public JobScheduler( int degreeOfParallelism,
             IJobQueue<TJob> jobQueue,
             IJobRunnerFactory<TJob> jobRunnerFactory, 
@@ -44,7 +47,7 @@ namespace Common.ParallelJobs.Implementations
 
         /// <summary>
         /// Starts consumer tasks that will run until the queue is completed and drained.
-        /// Must be called once per scheduler instance.
+        /// Should only be called once; repeated calls are unsupported.
         /// </summary>
         /// <param name="ct">Cancellation token passed to consumer loops.</param>
         public void PerformScheduling( CancellationToken ct )
