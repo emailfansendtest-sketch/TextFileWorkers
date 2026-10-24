@@ -11,6 +11,7 @@ namespace TextFileSorter.Utilities.IO.Directories
     internal class SorterFileSystemLayout : ISorterFileSystemLayout
     {
         private readonly ILogger<SorterFileSystemLayout> _logger;
+        private bool _workspaceCreated;
 
         public SorterFileSystemLayout( ILogger<SorterFileSystemLayout> logger, IOptions<SorterOptions> options )
         {
@@ -22,7 +23,11 @@ namespace TextFileSorter.Utilities.IO.Directories
 
             OutputPath = opt.OutputPath;
 
-            TempDirectory = opt.TempDirectory;
+            // The configured directory is a BASE directory. Never delete it: each sorter
+            // instance owns only its uniquely named child workspace.
+            TempDirectory = Path.Combine(
+                Path.GetFullPath( opt.TempDirectory ),
+                $"sort_{Guid.NewGuid():N}" );
         }
 
         public string InputPath { get; }
@@ -39,22 +44,29 @@ namespace TextFileSorter.Utilities.IO.Directories
         public void EnsureTempDirectoryExists()
         {
             Directory.CreateDirectory( TempDirectory );
+            _workspaceCreated = true;
         }
 
         public void RemoveTempDirectory()
         {
-            if( !Directory.Exists( TempDirectory ) )
+            // Only an actual workspace created by this instance may be deleted.
+            // In particular, the user-supplied temp base is never removed.
+            if( !_workspaceCreated )
             {
                 return;
             }
 
             try
             {
-                Directory.Delete( TempDirectory, recursive: true );
+                if( Directory.Exists( TempDirectory ) )
+                {
+                    Directory.Delete( TempDirectory, recursive: true );
+                }
+                _workspaceCreated = false;
             }
             catch(Exception ex)
             {
-                _logger.LogError( ex, "Directory delete attempt failed. Path={Path}.", TempDirectory );
+                _logger.LogWarning( ex, "Could not clean up sorting workspace {Path}.", TempDirectory );
             }
         }
 

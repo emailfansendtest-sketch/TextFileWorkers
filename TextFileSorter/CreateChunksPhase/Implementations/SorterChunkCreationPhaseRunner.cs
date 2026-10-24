@@ -81,9 +81,11 @@ namespace TextFileSorter.CreateChunksPhase.Implementations
             }
             finally
             {
+                // Wait for any already-scheduled writers to finish before the external
+                // sorter's finally block removes the per-run workspace.
                 jobQueue.Complete();
+                await jobScheduler.CompleteAsync().ConfigureAwait( false );
             }
-            await jobScheduler.CompleteAsync();
 
             sw.Stop();
 

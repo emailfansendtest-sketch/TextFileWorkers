@@ -262,7 +262,7 @@ namespace TextFileSorter.UnitTests.CreateChunksPhase
         }
 
         [Fact]
-        public async Task RunAsync_WhenRecordFactoryThrows_StillCompletesQueue_AndDoesNotAwaitSchedulerCompletion()
+        public async Task RunAsync_WhenRecordFactoryThrows_CompletesQueue_AndAwaitsSchedulerCompletion()
         {
             // Arrange
             var line1 = new TestLineBuffer( "1. ok" );
@@ -292,7 +292,7 @@ namespace TextFileSorter.UnitTests.CreateChunksPhase
 
             var scheduler = new Mock<IJobScheduler<ChunkJob>>( MockBehavior.Strict );
             scheduler.Setup( s => s.PerformScheduling( It.IsAny<CancellationToken>() ) );
-            // NOTE: we do NOT setup CompleteAsync; it should not be called because exception propagates.
+            scheduler.Setup( s => s.CompleteAsync() ).Returns( Task.CompletedTask );
             scheduler.SetupGet( s => s.JobResults ).Returns( Array.Empty<string>() );
 
             var jobSchedulerFactory = new Mock<IJobSchedulerFactory<ChunkJob>>( MockBehavior.Strict );
@@ -316,8 +316,8 @@ namespace TextFileSorter.UnitTests.CreateChunksPhase
             Assert.True( line1.WasRelinquished );
             Assert.False( line2.WasRelinquished );
 
-            // Scheduler completion should NOT be awaited after exception (current implementation)
-            scheduler.Verify( s => s.CompleteAsync(), Times.Never );
+            // All scheduled jobs must be drained before the workspace can be removed.
+            scheduler.Verify( s => s.CompleteAsync(), Times.Once );
 
             Assert.True( reader.WasDisposed );
         }

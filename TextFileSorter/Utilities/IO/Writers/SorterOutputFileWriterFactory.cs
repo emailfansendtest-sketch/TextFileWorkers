@@ -17,6 +17,6 @@ namespace TextFileSorter.Utilities.IO.Writers
         }
 
 		public IOutputFileWriter Create( string path )
-            => new OutputFileWriter( path, _options.FileBufferChars, _options.Encoding, false );
+            => new OutputFileWriter( path, _options.FileBufferChars, _options.Encoding, _options.UseCrlf );
     }
 }

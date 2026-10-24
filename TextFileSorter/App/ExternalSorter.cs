@@ -32,26 +32,33 @@ namespace TextFileSorter
         public async Task SortAsync( CancellationToken ct )
         {
             _fileSystemLayout.EnsureOutputPathExists();
-            _fileSystemLayout.EnsureTempDirectoryExists();
-            
-            _logger.LogInformation( "Phase 1: creating initial runs from {Input}", _fileSystemLayout.InputPath );
-            var runs = new List<string>( await _createRuns.RunAsync( ct ).ConfigureAwait( false ) );
 
-            if(runs.Count == 0)
+            try
             {
-                _logger.LogWarning( "No runs created (empty input?). Writing empty output." );
-                await File.WriteAllTextAsync( _fileSystemLayout.OutputPath, string.Empty, ct ).ConfigureAwait( false );
-                return;
+                _fileSystemLayout.EnsureTempDirectoryExists();
+
+                _logger.LogInformation( "Phase 1: creating initial runs from {Input}", _fileSystemLayout.InputPath );
+                var runs = new List<string>( await _createRuns.RunAsync( ct ).ConfigureAwait( false ) );
+
+                if( runs.Count == 0 )
+                {
+                    _logger.LogWarning( "No runs created (empty input?). Writing empty output." );
+                    await File.WriteAllTextAsync( _fileSystemLayout.OutputPath, string.Empty, ct ).ConfigureAwait( false );
+                    return;
+                }
+
+                _logger.LogInformation( "Phase 2: merging {RunCount} runs", runs.Count );
+                var finalRunPath = await _mergeRuns.RunAsync( runs, ct ).ConfigureAwait( false );
+
+                _logger.LogInformation( "Finalizing output: {Output}", _fileSystemLayout.OutputPath );
+                _fileSystemLayout.ReplaceFile( finalRunPath, _fileSystemLayout.OutputPath );
             }
-
-            _logger.LogInformation( "Phase 2: merging {RunCount} runs", runs.Count );
-            var finalRunPath = await _mergeRuns.RunAsync( runs, ct ).ConfigureAwait( false );
-
-            _logger.LogInformation( "Finalizing output: {Output}", _fileSystemLayout.OutputPath );
-            _fileSystemLayout.ReplaceFile( finalRunPath, _fileSystemLayout.OutputPath );
-
-            // Best-effort cleanup of the temp directory (only if it’s “run-specific”).
-            _fileSystemLayout.RemoveTempDirectory();
+            finally
+            {
+                // Cleanup succeeds, fails, empty input, or cancellation: the layout
+                // removes only this run's isolated workspace (best effort).
+                _fileSystemLayout.RemoveTempDirectory();
+            }
         }
     }
 }

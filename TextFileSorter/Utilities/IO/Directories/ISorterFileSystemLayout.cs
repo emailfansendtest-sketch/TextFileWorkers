@@ -13,7 +13,7 @@ namespace TextFileSorter.Utilities.IO.Directories
         /// <summary>Gets the full path to the final output file.</summary>
         string OutputPath { get; }
 
-        /// <summary>Gets the directory where intermediate run files live.</summary>
+        /// <summary>Gets the run-specific workspace (a child of the configured temp base).</summary>
         string TempDirectory { get; }
 
         /// <summary>Ensures the directory containing the output file exists.</summary>
@@ -25,7 +25,7 @@ namespace TextFileSorter.Utilities.IO.Directories
         /// <summary>Creates an empty file at the specified path.</summary>
         void AddEmptyFile(string path);
 
-        /// <summary>Deletes the temporary workspace directory (best effort).</summary>
+        /// <summary>Deletes only this instance's run-specific workspace (best effort).</summary>
         void RemoveTempDirectory();
 
         /// <summary>Replaces the destination file with the source file.</summary>

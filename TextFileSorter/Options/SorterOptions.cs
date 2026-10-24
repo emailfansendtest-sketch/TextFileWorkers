@@ -26,7 +26,8 @@ namespace TextFileSorter
         public string OutputPath { get; set; } = string.Empty;
 
         /// <summary>
-        /// Directory where intermediate run files are written.
+        /// Base directory under which a unique sort-specific workspace is created.
+        /// The base directory itself is never deleted by the sorter.
         /// </summary>
         public required string TempDirectory { get; set; }
 

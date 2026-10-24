@@ -30,6 +30,7 @@ namespace TextFileSorter.CommandLine
             new MergeQueueCapacityArgument(),
             new EncodingArgument(),
             new ComparisonArgument(),
+            new CrlfFlagArgument(),
         ];
     }
 }
